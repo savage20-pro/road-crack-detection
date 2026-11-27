@@ -11,7 +11,14 @@ from PIL import Image
 
 IMG_SIZE = 128
 MODEL_REPO = "Emiraniis/road-crack-mobilenetv2"   # Hugging Face model repo with crack_model.onnx
-LLM_MODEL = "Qwen/Qwen2.5-7B-Instruct"
+# Open chat models tried in order; the first one that a Hugging Face provider serves is used.
+LLM_MODELS = [
+    "meta-llama/Llama-3.1-8B-Instruct",
+    "Qwen/Qwen3-8B",
+    "openai/gpt-oss-20b",
+    "google/gemma-3-27b-it",
+    "Qwen/Qwen2.5-7B-Instruct",
+]
 
 
 @st.cache_resource
@@ -59,17 +66,22 @@ def overlay(img, cam):
 def advice(label, prob, area):
     token = get_token()
     if not token:
-        return "LLM is not connected (HF_TOKEN is missing)."
+        return "LLM is not connected (HF_TOKEN is missing).", None
     prompt = (f"A road inspection model looked at a photo. Result: {label}, "
               f"crack probability {prob:.0%}, estimated damaged area {area:.0f}% of the photo. "
               "In 3 short sentences for a city maintenance worker: say how urgent the repair is, "
               "what to do next, and remind that a person must confirm the result.")
-    try:
-        client = InferenceClient(token=token)
-        out = client.chat_completion(model=LLM_MODEL, messages=[{"role": "user", "content": prompt}], max_tokens=150)
-        return out.choices[0].message.content
-    except Exception as e:
-        return f"LLM error: {e}"
+    client = InferenceClient(token=token)
+    last_error = None
+    for model in LLM_MODELS:
+        try:
+            out = client.chat_completion(model=model, messages=[{"role": "user", "content": prompt}], max_tokens=200)
+            text = out.choices[0].message.content
+            if text and text.strip():
+                return text.strip(), model
+        except Exception as e:
+            last_error = e
+    return f"LLM is not available right now ({type(last_error).__name__}).", None
 
 
 st.set_page_config(page_title="Road Crack Detection", page_icon="🛣️")
@@ -96,14 +108,17 @@ if uploaded is not None:
 
     with st.spinner("Asking the LLM for a maintenance suggestion..."):
         st.subheader("Maintenance suggestion (LLM)")
-        st.write(advice(label, prob, area))
+        text, model_used = advice(label, prob, area)
+        st.write(text)
+        if model_used:
+            st.caption(f"Model: {model_used} (Hugging Face Inference Providers)")
 
 with st.expander("About the model"):
     st.markdown(
         "- **Model:** MobileNetV2 (transfer learning, ImageNet weights), trained on the Kaggle *Surface Crack Detection* "
         "dataset (8,000 images, crack / no crack). Test accuracy **99.7%** (baseline CNN: 98.1%).\n"
         "- **Heatmap:** Grad-CAM on the last convolutional feature map. The damaged area is a rough estimate.\n"
-        f"- **LLM:** {LLM_MODEL} through Hugging Face Inference.\n"
+        "- **LLM:** an open chat model (Llama 3.1 8B Instruct first) through Hugging Face Inference Providers.\n"
         "- **Limitations:** the training photos are clean concrete surfaces; shadows, water or paint lines on real roads "
         "can confuse the model."
     )

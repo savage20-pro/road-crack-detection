@@ -3,13 +3,13 @@
 Deep Learning project, Vizja University (2026/27) — **Emir Anış**
 Project #48 from leadingindia.ai ("Road Crack Segmentation"), adapted to crack detection with a heatmap.
 
-**Live app:** _link added after deployment_
+**Live app:** https://road-crack-emir.streamlit.app
 
 ## What it does
 1. You upload a photo of a road or concrete surface.
 2. A CNN says if there is a crack (with a probability).
 3. A Grad-CAM heatmap shows where the crack is, and the app estimates the damaged area.
-4. A language model (Qwen2.5-7B-Instruct via Hugging Face Inference) writes a short maintenance suggestion.
+4. An open language model (Llama 3.1 8B Instruct, with other open models as fallback) writes a short maintenance suggestion through Hugging Face Inference Providers.
 
 ## Data
 Kaggle [Surface Crack Detection](https://www.kaggle.com/datasets/arunrk7/surface-crack-detection): 40,000 concrete images (227×227), two classes (crack / no crack).
