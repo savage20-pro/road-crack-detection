@@ -9,7 +9,7 @@ Project #48 from leadingindia.ai ("Road Crack Segmentation"), adapted to crack d
 1. You upload a photo of a road or concrete surface.
 2. A CNN says if there is a crack (with a probability).
 3. A Grad-CAM heatmap shows where the crack is, and the app estimates the damaged area.
-4. An open language model (Llama 3.1 8B Instruct, with other open models as fallback) writes a short maintenance suggestion through Hugging Face Inference Providers.
+4. A language model (Google Gemini Flash through the Gemini API) writes a short maintenance suggestion.
 
 ## Data
 Kaggle [Surface Crack Detection](https://www.kaggle.com/datasets/arunrk7/surface-crack-detection): 40,000 concrete images (227×227), two classes (crack / no crack).
@@ -43,7 +43,7 @@ For the crack photos the heatmap is on the crack line; for the photos without a 
 pip install -r requirements.txt
 streamlit run streamlit_app.py
 ```
-For the LLM suggestion set a Hugging Face token as `HF_TOKEN` (environment variable or Streamlit secret).
+For the LLM suggestion set a Gemini API key as `GEMINI_API_KEY` (environment variable or Streamlit secret). Optional fallback: `HF_TOKEN` for Hugging Face Inference Providers.
 
 ## Limitations
 The training photos are clean concrete surfaces, so shadows, water or paint lines on real roads can confuse the model. The heatmap is coarse (4×4 feature map), so the damaged area is only a rough estimate. A person must always check the result.
